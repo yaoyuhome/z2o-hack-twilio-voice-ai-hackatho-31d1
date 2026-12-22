@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EchoGuard — Twilio Voice AI Skill Router &amp; ConversationRelay Studio</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-2: #182133;
+      --border: #243047;
+      --text: #e6edf7;
+      --muted: #8ea0bc;
+      --accent: #f22f46;
+      --accent-soft: rgba(242, 47, 70, 0.14);
+      --cyan: #38bdf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      background: radial-gradient(circle at top right, #161d2f 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .shell {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo-dot {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #ff6b6b);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #fff;
+      box-shadow: 0 0 20px rgba(242, 47, 70, 0.35);
+    }
+    h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { font-size: 0.84rem; color: var(--muted); }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      font-size: 0.76rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+    }
+    .pill.live {
+      border-color: rgba(52, 211, 153, 0.45);
+      color: var(--green);
+      background: rgba(52, 211, 153, 0.08);
+    }
+    .charity-link {
+      font-size: 0.8rem;
+      color: #fff;
+      text-decoration: none;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+    .charity-link:hover { opacity: 0.92; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 18px;
+    }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    canvas#wave {
+      width: 100%;
+      height: 76px;
+      background: #0d1320;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: block;
+    }
+    .call-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    }
+    button:hover { border-color: #3a4c6e; background: #1e2a42; }
+    button:active { transform: translateY(1px); }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover { background: #dc253c; }
+    button.warn {
+      background: rgba(251, 191, 36, 0.14);
+      border-color: rgba(251, 191, 36, 0.45);
+      color: var(--amber);
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .transcript {
+      background: #0d1320;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      height: 250px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      max-width: 92%;
+    }
+    .msg.caller {
+      align-self: flex-end;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .msg.ai {
+      align-self: flex-start;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .msg.sys {
+      align-self: center;
+      font-size: 0.78rem;
+      color: var(--amber);
+      background: rgba(251, 191, 36, 0.09);
+      border: 1px dashed rgba(251, 191, 36, 0.35);
+    }
+    .msg-meta {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+    input[type="text"] {
+      flex: 1;
+      background: #0d1320;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--cyan); }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .preset-btn {
+      font-size: 0.76rem;
+      padding: 5px 9px;
+      font-weight: 500;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.08);
+      border-color: rgba(56, 189, 248, 0.28);
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+    .keypad button {
+      padding: 7px 0;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .metric {
+      background: #0d1320;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .metric-label { font-size: 0.73rem; color: var(--muted); }
+    .metric-value { font-size: 1.05rem; font-weight: 700; margin-top: 2px; font-family: var(--mono); }
+    .bar-track {
+      height: 6px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      transition: width 0.25s ease;
+    }
+
+    .code-box {
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: #b8c7e0;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      max-height: 190px;
+      overflow-y: auto;
+    }
+    footer {
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    footer a { color: var(--cyan); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="logo-dot">EG</div>
+        <div>
+          <h1>EchoGuard Voice AI Studio</h1>
+          <div class="subtitle">Twilio ConversationRelay Skill Router · Barge-In Guardrails · Live PII Redaction</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="callStatusPill" class="pill">IDLE · No Active Call</span>
+        <a class="charity-link" href="https://opencollective.com/opensource" target="_blank" rel="noopener noreferrer">
+          Support Open Source Charity ↗
+        </a>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Left: Interactive Voice Call Simulator -->
+      <section class="card">
+        <div class="card-header">
+          <span class="card-title">Live ConversationRelay Softphone</span>
+          <span id="sidLabel" class="pill">SID: --</span>
+        </div>
+
+        <canvas id="wave" width="640" height="76"></canvas>
+
+        <div class="call-controls">
+          <button id="startCallBtn" class="primary">Start Voice Call</button>
+          <button id="micBtn" disabled>Speak (Web Speech)</button>
+          <button id="bargeInBtn" class="warn" disabled>Simulate Barge-In</button>
+          <button id="endCallBtn" disabled>Hang Up</button>
+        </div>
+
+        <div id="transcript" class="transcript" aria-live="polite"></div>
+
+        <form id="utteranceForm" class="input-row">
+          <input id="utteranceInput" type="text" placeholder="Type or speak a caller utterance (try including an order #, email, or SSN)..." disabled />
+          <button id="sendBtn" type="submit" disabled>Send Prompt</button>
+        </form>
+
+        <div>
+          <div class="metric-label" style="margin-bottom:6px;">Quick Voice Scenarios</div>
+          <div class="presets">
+            <button type="button" class="preset-btn" data-text="Where is my order ORD-90210 scheduled for tomorrow?">Track Order</button>
+            <button type="button" class="preset-btn" data-text="I need to book an appointment for Tuesday afternoon">Book Slot</button>
+            <button type="button" class="preset-btn" data-text="I was overcharged $49.99, email me at demo@example.com">Billing + PII</button>
+            <button type="button" class="preset-btn" data-text="My card 4111-2222-3333-4444 was stolen, unauthorized fraud!">Emergency Fraud</button>
+            <button type="button" class="preset-btn" data-text="Transfer me to a human representative please">Human Handoff</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="metric-label" style="margin-bottom:6px;">DTMF Keypad (Twilio Relay)</div>
+          <div class="keypad">
+            <button type="button" class="dtmf-btn" data-digit="1" disabled>1 · Confirm</button>
+            <button type="button" class="dtmf-btn" data-digit="2" disabled>2 · Orders</button>
+            <button type="button" class="dtmf-btn" data-digit="3" disabled>3 · FAQ</button>
+            <button type="button" class="dtmf-btn" data-digit="0" disabled>0 · Agent</button>
+            <button type="button" class="dtmf-btn" data-digit="9" disabled>9 · Urgent</button>
+            <button type="button" class="dtmf-btn" data-digit="#" disabled># · Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Guardrail Telemetry & Protocol Inspector -->
+      <section class="card">
+        <div class="card-header">
+          <span class="card-title">Voice Skill &amp; Guardrail Telemetry</span>
+          <span id="handoffBadge" class="pill">Mode: Autonomous AI</span>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric">
+            <div class="metric-label">Active Voice Skill</div>
+            <div id="metricSkill" class="metric-value">--</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Route Latency</div>
+            <div id="metricLatency" class="metric-value">0.0 ms</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Intent Confidence</div>
+            <div id="metricConf" class="metric-value">0%</div>
+            <div class="bar-track"><div id="confBar" class="bar-fill"></div></div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">PII Redactions / Barge-Ins</div>
+            <div id="metricSafety" class="metric-value">0 / 0</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="metric-label" style="margin-bottom:6px;">Extracted Entities &amp; PII Guardrails</div>
+          <pre id="entityBox" class="code-box">{ "entities": {}, "piiDetected": [] }</pre>
+        </div>
+
+        <div>
+          <div class="metric-label" style="margin-bottom:6px;">Twilio ConversationRelay JSON Frame Log</div>
+          <pre id="frameLog" class="code-box">// Start a call to inspect live ConversationRelay frames...</pre>
+        </div>
+
+        <div>
+          <div class="metric-label" style="margin-bottom:6px;">Generated TwiML Webhook (/twiml)</div>
+          <pre id="twimlBox" class="code-box"></pre>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      <div>Built for the <strong>Twilio Voice AI Hackathon</strong> · Open-Source MIT MVP</div>
+      <div>
+        Open-source charity &amp; ecosystem support:
+        <a href="https://opencollective.com/opensource" target="_blank" rel="noopener noreferrer">https://opencollective.com/opensource</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const SKILL_RULES = [
+        {
+          skill: "emergency_escalation",
+          priority: 100,
+          keywords: ["emergency", "911", "chest pain", "not breathing", "fire", "fraud", "stolen card", "stolen", "unauthorized", "urgent help"],
+          handoff: true,
+          response: "I detected an urgent safety or security issue. I am immediately connecting you to a priority specialist now."
+        },
+        {
+          skill: "human_handoff",
+          priority: 90,
+          keywords: ["human", "agent", "representative", "operator", "real person", "supervisor", "transfer me"],
+          handoff: true,
+          response: "Understood. Let me transfer you to a live specialist with your conversation summary attached so you do not have to repeat yourself."
+        },
+        {
+          skill: "order_tracking",
+          priority: 70,
+          keywords: ["order", "package", "tracking", "delivery", "shipment", "shipped", "where is my"],
+          handoff: false,
+          response: "I checked your order status. Package {order_id} is in transit and scheduled for delivery tomorrow by 5 PM."
+        },
+        {
+          skill: "appointment_booking",
+          priority: 65,
+          keywords: ["appointment", "book", "schedule", "reschedule", "slot", "calendar", "tuesday", "tomorrow"],
+          handoff: false,
+          response: "I can book that for you. I have an open slot on {date_hint} at 2:00 PM. Press 1 or say confirm to lock it in."
+        },
+        {
+          skill: "billing_dispute",
+          priority: 60,
+          keywords: ["bill", "billing", "charge", "refund", "invoice", "overcharged", "payment"],
+          handoff: false,
+          response: "I see your billing inquiry regarding {amount_hint}. I have opened a review ticket and sent a confirmation SMS to your number."
+        }
+      ];
+
+      const DTMF_MAP = {
+        "0": ["human_handoff", "Connecting you to a live operator right away.", true],
+        "1": ["appointment_booking", "Confirmed! Your appointment is locked in and a calendar invite has been texted.", false],
+        "2": ["order_tracking", "Please say your order number or hold while I look up your latest shipment.", false],
+        "9": ["emergency_escalation", "Priority escalation triggered. Transferring you to our urgent response desk.", true]
+      };
+
+      const state = {
+        active: false,
+        callSid: "",
+        interruptions: 0,
+        piiRedactions: 0,
+        waveEnergy: 0.12,
+        lastAiText: ""
+      };
+
+      const els = {
+        statusPill: document.getElementById("callStatusPill"),
+        sidLabel: document.getElementById("sidLabel"),
+        handoffBadge: document.getElementById("handoffBadge"),
+        startBtn: document.getElementById("startCallBtn"),
+        micBtn: document.getElementById("micBtn"),
+        bargeInBtn: document.getElementById("bargeInBtn"),
+        endBtn: document.getElementById("endCallBtn"),
+        transcript: document.getElementById("transcript"),
+        form: document.getElementById("utteranceForm"),
+        input: document.getElementById("utteranceInput"),
+        sendBtn: document.getElementById("sendBtn"),
+        metricSkill: document.getElementById("metricSkill"),
+        metricLatency: document.getElementById("metricLatency"),
+        metricConf: document.getElementById("metricConf"),
+        confBar: document.getElementById("confBar"),
+        metricSafety: document.getElementById("metricSafety"),
+        entityBox: document.getElementById("entityBox"),
+        frameLog: document.getElementById("frameLog"),
+        twimlBox: document.getElementById("twimlBox"),
+        wave: document.getElementById("wave")
+      };
+
+      els.twimlBox.textContent =
+        '<?xml version="1.0" encoding="UTF-8"?>\n' +
+        "<Response>\n" +
+        "  <Connect>\n" +
+        '    <ConversationRelay url="wss://echoguard.example.com/ws/relay"\n' +
+        '      welcomeGreeting="Hi, you reached EchoGuard Voice AI."\n' +
+        '      voice="Google.en-US-Chirp3-HD-Aoede"\n' +
+        '      transcriptionProvider="Deepgram"\n' +
+        '      dtmfDetection="true" interruptible="true" />\n' +
+        "  </Connect>\n" +
+        "</Response>";
+
+      function redactPII(text) {
+        let out = text;
+        const found = [];
+        const checks = [
+          ["ssn", /\b\d{3}-\d{2}-\d{4}\b/g, "[REDACTED_SSN]"],
+          ["card", /\b(?:\d[ -]*?){13,16}\b/g, "[REDACTED_CARD]"],
+          ["email", /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, "[REDACTED_EMAIL]"]
+        ];
+        for (const [label, re, repl] of checks) {
+          if (re.test(out)) {
+            found.push(label);
+            out = out.replace(re, repl);
+          }
+        }
+        return { sanitized: out, piiDetected: found };
+      }
+
+      function extractEntities(text) {
+        const entities = {};
+        const ord = text.match(/\b(?:ORD[- ]?|#)(\d{4,10})\b/i);
+        if (ord) entities.order_id = "ORD-" + ord[1];
+        const amt = text.match(/\$(\d+(?:\.\d{2})?)/);
+        if (amt) entities.amount = "$" + amt[1];
+        const dt = text.match(/\b(today|tomorrow|monday|tuesday|wednesday|thursday|friday|\d{4}-\d{2}-\d{2})\b/i);
+        if (dt) entities.date = dt[1].charAt(0).toUpperCase() + dt[1].slice(1).toLowerCase();
+        return entities;
+      }
+
+      function routeLocal(frame) {
+        const t0 = performance.now();
+        if (frame.type === "setup") {
+          const msg = "Connected to EchoGuard Voice AI. Ask about an order, book an appointment, or press 0 for a human specialist.";
+          return {
+            outbound: { type: "text", token: msg, last: true },
+            telemetry: { event: "setup", skill: "greeting", confidence: 1.0, piiDetected: [], entities: {}, handoff: false, latencyMs: +(performance.now() - t0).toFixed(2) }
+          };
+        }
+        if (frame.type === "interrupt") {
+          state.interruptions += 1;
+          return {
+            outbound: { type: "text", token: "Go ahead, I'm listening.", last: true },
+            telemetry: { event: "interrupt", skill: els.metricSkill.textContent, confidence: 1.0, piiDetected: [], entities: {}, handoff: false, latencyMs: +(performance.now() - t0).toFixed(2) }
+          };
+        }
+        if (frame.type === "dtmf") {
+          const [skill, reply, handoff] = DTMF_MAP[frame.digit] || ["general_faq", "Received keypad digit " + frame.digit + ". How can I help?", false];
+          return {
+            outbound: handoff
+              ? { type: "end", handoffData: JSON.stringify({ reason: skill, callSid: state.callSid }) }
+              : { type: "text", token: reply, last: true },
+            telemetry: { event: "dtmf", skill, confidence: 1.0, piiDetected: [], entities: { dtmf: frame.digit }, handoff, responsePreview: reply, latencyMs: +(performance.now() - t0).toFixed(2) }
+          };
+        }
+        const { sanitized, piiDetected } = redactPII(frame.voicePrompt || "");
+        state.piiRedactions += piiDetected.length;
+        const entities = extractEntities(sanitized);
+        const lowered = sanitized.toLowerCase();
+        let best = null;
+        let bestScore = 0;
+        for (const rule of SKILL_RULES) {
+          const hits = rule.keywords.filter((kw) => lowered.includes(kw));
+          if (!hits.length) continue;
+          const score = Math.min(0.99, +(0.58 + 0.14 * hits.length + rule.priority / 500).toFixed(2));
+          if (!best || rule.priority > best.priority || (rule.priority === best.priority && score > bestScore)) {
+            best = rule;
+            bestScore = score;
+          }
+        }
+        const skill = best ? best.skill : "general_faq";
+        const handoff = best ? best.handoff : false;
+        const confidence = best ? bestScore : 0.62;
+        const reply = best
+          ? best.response
+              .replace("{order_id}", entities.order_id || "ORD-88421")
+              .replace("{date_hint}", entities.date || "Thursday")
+              .replace("{amount_hint}", entities.amount || "your recent statement")
+          : "Thanks for calling EchoGuard Voice AI. I can help track an order, book an appointment, resolve billing, or connect you to an agent.";
+
+        return {
+          outbound: handoff
+            ? { type: "end", handoffData: JSON.stringify({ reason: skill, sanitizedUtterance: sanitized, entities }) }
+            : { type: "text", token: reply, last: true },
+          telemetry: { event: "prompt", sanitizedUtterance: sanitized, skill, confidence, piiDetected, entities, handoff, responsePreview: reply, latencyMs: +(performance.now() - t0).toFixed(2) }
+        };
+      }
+
+      async function dispatchFrame(frame) {
+        logFrame("IN ", frame);
+        let result;
+        if (window.location.protocol.startsWith("http")) {
+          try {
+            const resp = await fetch("/api/turn", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(frame)
+            });
+            if (resp.ok) {
+              result = await resp.json();
+              if (result.telemetry && result.telemetry.session) {
+                state.interruptions = result.telemetry.session.interruptions;
+                state.piiRedactions = result.telemetry.session.piiRedactions;
+              }
+            }
+          } catch (_) {
+            result = null;
+          }
+        }
+        if (!result) result = routeLocal(frame);
+        logFrame("OUT", result.outbound);
+        updateTelemetry(result.telemetry);
+
+        const aiText = result.outbound.type === "text"
+          ? result.outbound.token
+          : (result.telemetry.responsePreview || "Transferring call to live specialist...");
+        state.lastAiText = aiText;
+        addMessage("ai", "EchoGuard AI · " + result.telemetry.skill, aiText);
+        pulseWave(0.85);
+
+        if (result.telemetry.handoff) {
+          els.handoffBadge.textContent = "Mode: Escalated to Human";
+          els.handoffBadge.className = "pill live";
+          addMessage("sys", "Twilio Handoff", "ConversationRelay emitted `end` with handoffData payload.");
+        }
+      }
+
+      function addMessage(kind, meta, text) {
+        const div = document.createElement("div");
+        div.className = "msg " + kind;
+        const m = document.createElement("div");
+        m.className = "msg-meta";
+        m.textContent = meta;
+        const b = document.createElement("div");
+        b.textContent = text;
+        div.appendChild(m);
+        div.appendChild(b);
+        els.transcript.appendChild(div);
+        els.transcript.scrollTop = els.transcript.scrollHeight;
+      }
+
+      function logFrame(dir, obj) {
+        const stamp = new Date().toLocaleTimeString();
+        const line = `[${stamp}] ${dir} ${JSON.stringify(obj)}\n`;
+        if (els.frameLog.textContent.startsWith("//")) els.frameLog.textContent = "";
+        els.frameLog.textContent = line + els.frameLog.textContent;
+      }
+
+      function updateTelemetry(t) {
+        els.metricSkill.textContent = t.skill || "--";
+        els.metricLatency.textContent = (t.latencyMs || 0).toFixed(2) + " ms";
+        const pct = Math.round((t.confidence || 0) * 100);
+        els.metricConf.textContent = pct + "%";
+        els.confBar.style.width = pct + "%";
+        els.metricSafety.textContent = `${state.piiRedactions} / ${state.interruptions}`;
+        els.entityBox.textContent = JSON.stringify(
+          { entities: t.entities || {}, piiDetected: t.piiDetected || [], sanitizedUtterance: t.sanitizedUtterance || null },
+          null,
+          2
+        );
+      }
+
+      function setCallControls(active) {
+        state.active = active;
+        els.startBtn.disabled = active;
+        els.micBtn.disabled = !active;
+        els.bargeInBtn.disabled = !active;
+        els.endBtn.disabled = !active;
+        els.input.disabled = !active;
+        els.sendBtn.disabled = !active;
+        document.querySelectorAll(".dtmf-btn").forEach((b) => { b.disabled = !active; });
+        els.statusPill.textContent = active ? "LIVE · ConversationRelay Connected" : "IDLE · No Active Call";
+        els.statusPill.className = active ? "pill live" : "pill";
+      }
+
+      function pulseWave(level) {
+        state.waveEnergy = level;
+        setTimeout(() => { state.waveEnergy = state.active ? 0.22 : 0.08; }, 750);
+      }
+
+      els.startBtn.addEventListener("click", () => {
+        state.callSid = "CA" + Math.random().toString(16).slice(2, 12).toUpperCase();
+        state.interruptions = 0;
+        state.piiRedactions = 0;
+        els.transcript.innerHTML = "";
+        els.frameLog.textContent = "";
+        els.sidLabel.textContent = "SID: " + state.callSid;
+        els.handoffBadge.textContent = "Mode: Autonomous AI";
+        els.handoffBadge.className = "pill";
+        setCallControls(true);
+        dispatchFrame({ type: "setup", callSid: state.callSid, from: "+14155550199" });
+      });
+
+      els.endBtn.addEventListener("click", () => {
+        addMessage("sys", "Session Ended", "Call " + state.callSid + " disconnected cleanly.");
+        setCallControls(false);
+        state.waveEnergy = 0.08;
+      });
+
+      els.bargeInBtn.addEventListener("click", () => {
+        if (!state.active) return;
+        const prefix = (state.lastAiText || "Connecting you").slice(0, 34);
+        addMessage("sys", "Barge-In Interrupt", `Caller interrupted AI after: "${prefix}..."`);
+        dispatchFrame({ type: "interrupt", callSid: state.callSid, utteranceUntilInterrupt: prefix });
+      });
+
+      els.form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const text = els.input.value.trim();
+        if (!text || !state.active) return;
+        els.input.value = "";
+        const { sanitized } = redactPII(text);
+        addMessage("caller", "Caller · Voice Prompt", sanitized);
+        dispatchFrame({ type: "prompt", callSid: state.callSid, voicePrompt: text });
+      });
+
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!state.active) els.startBtn.click();
+          const text = btn.getAttribute("data-text");
+          const { sanitized } = redactPII(text);
+          addMessage("caller", "Caller · Scenario Preset", sanitized);
+          dispatchFrame({ type: "prompt", callSid: state.callSid, voicePrompt: text });
+        });
+      });
+
+      document.querySelectorAll(".dtmf-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!state.active) return;
+          const digit = btn.getAttribute("data-digit");
+          addMessage("caller", "Caller · DTMF", "Pressed key [" + digit + "]");
+          dispatchFrame({ type: "dtmf", callSid: state.callSid, digit });
+        });
+      });
+
+      els.micBtn.addEventListener("click", () => {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          addMessage("sys", "Browser Speech API", "Web Speech API unavailable in this browser — use the text box or scenario presets below.");
+          return;
+        }
+        const rec = new SpeechRec();
+        rec.lang = "en-US";
+        rec.interimResults = false;
+        els.micBtn.textContent = "Listening...";
+        pulseWave(0.95);
+        rec.onresult = (ev) => {
+          const spoken = ev.results[0][0].transcript;
+          const { sanitized } = redactPII(spoken);
+          addMessage("caller", "Caller · Live Mic", sanitized);
+          dispatchFrame({ type: "prompt", callSid: state.callSid, voicePrompt: spoken });
+        };
+        rec.onerror = () => {
+          addMessage("sys", "Mic Notice", "Could not capture audio; try typing or clicking a scenario preset.");
+        };
+        rec.onend = () => {
+          els.micBtn.textContent = "Speak (Web Speech)";
+        };
+        rec.start();
+      });
+
+      // Smooth audio waveform animation
+      const ctx = els.wave.getContext("2d");
+      let phase = 0;
+      function drawWave() {
+        const w = els.wave.width;
+        const h = els.wave.height;
+        ctx.clearRect(0, 0, w, h);
+        ctx.strokeStyle = state.active ? "#38bdf8" : "#334155";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let x = 0; x < w; x += 4) {
+          const norm = x / w;
+          const env = Math.sin(norm * Math.PI);
+          const y = h / 2 + Math.sin(norm * 18 + phase) * (h * 0.36 * state.waveEnergy * env);
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        phase += state.active ? 0.14 : 0.04;
+        requestAnimationFrame(drawWave);
+      }
+      drawWave();
+    })();
+  </script>
+</body>
+</html>
